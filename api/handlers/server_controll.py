@@ -64,6 +64,6 @@ async def server_make_backup(headers, query, data, server_name):
     if server_name not in Globals.servers:
         return APIReturn({"error": "server does not exist"}, code=404)
     task = asyncio.create_task(Globals.servers[server_name].create_backup())
-    job_id = uuid4()
+    job_id = str(uuid4())
     Globals.jobs[job_id] = task
     return APIReturn({"status": "ok", "job": job_id})
