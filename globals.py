@@ -1,4 +1,5 @@
 from __future__ import annotations
+import asyncio
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from typing import TYPE_CHECKING
 
@@ -11,3 +12,4 @@ class Globals:
     priv_key: Ed25519PrivateKey | None = None
 
     servers: dict[str, LocalServer] = {}
+    jobs: dict[str, asyncio.Task]

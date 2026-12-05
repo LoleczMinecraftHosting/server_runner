@@ -17,6 +17,7 @@ API_PORT = 35053
 HONEYPOTS_DIR = DIR / "api" / "honeypots"
 
 DEFAULT_SERVER_PATH = "/home/loleczkowo/mcdc/servers/{name}"
+DEFAULT_BACKUP_PATH = "/home/loleczkowo/mcdc/backups/{name}-{date}.tar.gz"
 DEFAULT_START_COMMAND = "java -Xms{ram_min_mb}M -Xmx{ram_max_mb}M -jar server.jar"
 SERVER_STOP_TIMEOUT = 180
 SERVER_START_TIMEOUT = 180

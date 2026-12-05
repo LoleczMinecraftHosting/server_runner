@@ -1,4 +1,5 @@
 import asyncio
+from uuid import uuid4
 
 from api.api_core import APIHandler
 from api.utils import APIReturn, read_dict, api_get_json
@@ -57,3 +58,12 @@ async def server_send_console(headers, query, data, server_name):
     if not isinstance(command, str):
         return APIReturn({"error": "expected a string as data"}, code=400)
     return APIReturn(await Globals.servers[server_name].command(command))
+
+@APIHandler.post("/server/{server_name}/backup")
+async def server_make_backup(headers, query, data, server_name):
+    if server_name not in Globals.servers:
+        return APIReturn({"error": "server does not exist"}, code=404)
+    task = asyncio.create_task(Globals.servers[server_name].create_backup())
+    job_id = uuid4()
+    Globals.jobs[job_id] = task
+    return APIReturn({"status": "ok", "job": job_id})

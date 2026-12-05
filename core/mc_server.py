@@ -5,10 +5,11 @@ import re
 import shlex
 import subprocess
 import time
+from datetime import date
 from enum import Enum, auto
 
 from .logs import log
-from config import DEFAULT_SERVER_PATH, DEFAULT_START_COMMAND, DEBUG, WARNING
+from config import DEFAULT_SERVER_PATH, DEFAULT_BACKUP_PATH, DEFAULT_START_COMMAND, DEBUG, WARNING
 from .rcon import RconClient
 from .process_utils import bytes_to_mb, get_pid_usage
 from .database import db_set_server_status, db_set_server_players, db_set_server_usage, db_get_server
@@ -156,6 +157,17 @@ class LocalServer:
 
             if not found:
                 file.write(f"{property}={new_value}\n")
+
+    async def create_backup(self) -> bool:
+        if not await self.is_server_closed(): return False
+        path = os.path.realpath(await self.path)
+        process = await asyncio.create_subprocess_exec(
+            "tar", "-czf", DEFAULT_BACKUP_PATH.format(name=self.name, date=date.today().isoformat()),
+            "-C", os.path.join(path, ".."), os.path.basename(path)
+        )
+        if await process.wait() != 0:
+            raise subprocess.CalledProcessError(process.returncode, "tar")
+        return True
 
     def quit_screen(self):
         subprocess.run(["screen", "-S", str(self.name), "-X", "quit"])
