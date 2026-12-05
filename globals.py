@@ -12,4 +12,4 @@ class Globals:
     priv_key: Ed25519PrivateKey | None = None
 
     servers: dict[str, LocalServer] = {}
-    jobs: dict[str, asyncio.Task]
+    jobs: dict[str, asyncio.Task] = {}
