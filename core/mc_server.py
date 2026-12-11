@@ -73,6 +73,8 @@ class LocalServer:
         else:
             self._data: ServerType = {}
             self._data_updated: float = 0
+        self._node_data: NodeType = {}
+        self._node_data_updated: float = 0
         self.offline_server: None | OfflineServer = None
     
     #async def init(self):
