@@ -53,10 +53,10 @@ class LocalServer:
         if v and prot:
             prot = int(prot)
             if props.get("OFFLINE_SERV_TRANSPORT").lower()=="true":
-                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
+                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=props.get("max-players"), version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
                                                     server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", transfer_host=await self.host, transfer_port=await self.port, on_finish=self._offline_server_finish)
             else:
-                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
+                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=props.get("max-players"), version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
                                                     server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", on_finish=self._offline_server_finish)
             await self.offline_server.start(props["server-port"])
 
