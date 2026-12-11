@@ -12,13 +12,15 @@ from .logs import log
 from config import DEFAULT_SERVER_PATH, DEFAULT_BACKUP_PATH, DEFAULT_START_COMMAND, DEBUG, WARNING
 from .rcon import RconClient
 from .process_utils import bytes_to_mb, get_pid_usage
-from .database import db_set_server_status, db_set_server_players, db_set_server_usage, db_get_server
+from .database import db_set_server_status, db_set_server_players, db_set_server_usage, db_get_server, db_get_node
 from .database import Server as ServerType
+from .database import Node as NodeType
 from .offline_server import OfflineServer
 
 
 class LocalServer:
     CACHE_TTL: float = 60
+    NODE_CACHE_TTL: float = 600
 
     class Status(Enum):
         STARTING = auto()
@@ -56,7 +58,7 @@ class LocalServer:
             if max_players: max_players=int(max_players)
             if props.get("OFFLINE_SERV_TRANSPORT").lower()=="true":
                 self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=max_players, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
-                                                    server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", transfer_host=await self.host, transfer_port=await self.port, on_finish=self._offline_server_finish)
+                                                    server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", transfer_host=await self.get_ip(), transfer_port=await self.port, on_finish=self._offline_server_finish)
             else:
                 self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=max_players, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
                                                     server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", on_finish=self._offline_server_finish)
@@ -316,6 +318,16 @@ class LocalServer:
         self._data = await db_get_server(server=self.name)
         self._data_updated = time.monotonic()
         return self._data
+    async def _get_node_data(self, force: bool = False) -> NodeType:
+        if not force and time.monotonic() - self._node_data_updated < self.NODE_CACHE_TTL:
+            return self._node_data
+        self._node_data = await db_get_node(await self.node_id)
+        self._node_data_updated = time.monotonic()
+        return self._node_data
+
+    async def get_ip(self):
+        return await self.host or f"{(await self._get_node_data())["address"]}:{await self.port}"
+
     @property
     async def display_name(self) -> str:
         return (await self._get_data()).get("display_name", self.name)
