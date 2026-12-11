@@ -51,6 +51,7 @@ class LocalServer:
         v    = props.get("OFFLINE_SERV_VERSION")
         prot = props.get("OFFLINE_SERV_PROTOCOL")
         if v and prot:
+            prot = int(prot)
             # TODO check white-list=true
             if props.get("OFFLINE_SERV_TRANSPORT").lower()=="true":
                 self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
