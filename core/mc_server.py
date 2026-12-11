@@ -47,16 +47,18 @@ class LocalServer:
             self.offline_server.on_finish = self._offline_server_finish_crash
             self.offline_server.transport_crash=True
             return
-        v    = await self.get_property("OFFLINE_SERV_VERSION")
-        prot = await self.get_property("OFFLINE_SERV_PROTOCOL")
+        props = await self.get_properties()
+        v    = props.get("OFFLINE_SERV_VERSION")
+        prot = props.get("OFFLINE_SERV_PROTOCOL")
         if v and prot:
-            if await self.get_property("OFFLINE_SERV_TRANSPORT"):
-                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path, server_wakeup=self.start,
-                                     microslop=str(await self.get_property("online-mode")).strip().lower()=="true", transfer_host=await self.host, transfer_port=await self.port, on_finish=self._offline_server_finish)
+            # TODO check white-list=true
+            if props.get("OFFLINE_SERV_TRANSPORT").lower()=="true":
+                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
+                                                    server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", transfer_host=await self.host, transfer_port=await self.port, on_finish=self._offline_server_finish)
             else:
-                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path, server_wakeup=self.start,
-                                     microslop=str(await self.get_property("online-mode")).strip().lower()=="true", on_finish=self._offline_server_finish)
-            await self.offline_server.start(await self.get_property("server-port"))
+                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
+                                                    server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", on_finish=self._offline_server_finish)
+            await self.offline_server.start(props["server-port"])
 
     def __init__(self, name: str, *, data: ServerType | None = None):
         self.rcon_conn: RconClient | None = None
