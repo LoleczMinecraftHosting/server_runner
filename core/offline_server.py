@@ -220,7 +220,7 @@ class OfflineServer:
                         permitted=False
                 if permitted:
                     await self.server_wakeup()
-                    if self.transfer_host and self.transfer_port and self.transport_ready:
+                    if self.transfer_host and self.transfer_port:
                         # https://minecraft.wiki/w/Java_Edition_protocol/Packets#Login_Success
                         body = uuid.bytes + byte_array(nickname.encode("utf-8")) + varint(0)
                         if self.protocol in (766, 767):
@@ -253,7 +253,10 @@ class OfflineServer:
                                 return
                             await asyncio.sleep(10)
                         # https://minecraft.wiki/w/Java_Edition_protocol/Packets#Transfer
-                        await send(0x0c if self.protocol == 777 else 0x0b, byte_array(self.transfer_host.encode("utf-8")) + varint(self.transfer_port))
+                        payload = byte_array(self.transfer_host.encode("utf-8")) + varint(self.transfer_port)
+                        if self.protocol >= 778:
+                            payload += varint(0)
+                        await send(0x0c if self.protocol >= 777 else 0x0b, payload)
                         self.ready_to_close = True
                     else:
                         # https://minecraft.wiki/w/Java_Edition_protocol/Packets#Disconnect_(login)

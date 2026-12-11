@@ -52,7 +52,6 @@ class LocalServer:
         prot = props.get("OFFLINE_SERV_PROTOCOL")
         if v and prot:
             prot = int(prot)
-            # TODO check white-list=true
             if props.get("OFFLINE_SERV_TRANSPORT").lower()=="true":
                 self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path if props.get("white-list").lower()=="true" else None,
                                                     server_wakeup=self.start, microslop=props.get("online-mode").lower()=="true", transfer_host=await self.host, transfer_port=await self.port, on_finish=self._offline_server_finish)

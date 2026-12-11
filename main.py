@@ -51,7 +51,7 @@ async def load_servers():
                 #  del self.servers[s_data["name"]]
             log(INFO, f"SM; Loading Local server {s_data["name"]}")
             new_serv = LocalServer(name=s_data["name"], data=s_data)
-            await new_serv.make_offline_server()
+            await do_local_server(new_serv)
             Globals.servers[s_data["name"]] = new_serv
     for unused_server in unused:
         log(INFO, f"SM; removing unused server {unused_server}")
@@ -112,6 +112,7 @@ async def do_local_server(server: LocalServer):
             else:
                 log(ERROR, f"SM; Java cleanup after active server `{server.name}`, possible crash.")
             await server.kill_java()
+        await server.make_offline_server()
         await server.set_status(Status.CLOSED)
         await do_local_server_usage(closed=True)
 
