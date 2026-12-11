@@ -14,6 +14,7 @@ from .rcon import RconClient
 from .process_utils import bytes_to_mb, get_pid_usage
 from .database import db_set_server_status, db_set_server_players, db_set_server_usage, db_get_server
 from .database import Server as ServerType
+from .offline_server import OfflineServer
 
 
 class LocalServer:
@@ -35,6 +36,27 @@ class LocalServer:
     }
     STATUS_DB_TABLE = {status: string for string, status in DB_STATUS_TABLE.items()}
 
+    async def _offline_server_finish(self):
+        self.offline_server = None
+    async def _offline_server_finish_crash(self):
+        self.offline_server = None
+        await self.make_offline_server()
+    async def make_offline_server(self):
+        if self.offline_server:
+            if self.offline_server.server: return
+            self.offline_server.on_finish = self._offline_server_finish_crash
+            self.offline_server.transport_crash=True
+            return
+        v    = await self.get_property("OFFLINE_SERV_VERSION")
+        prot = await self.get_property("OFFLINE_SERV_PROTOCOL")
+        if v and prot:
+            if await self.get_property("OFFLINE_SERV_TRANSPORT"):
+                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path, server_wakeup=self.start,
+                                     microslop=str(await self.get_property("online-mode")).strip().lower()=="true", transfer_host=await self.host, transfer_port=await self.port, on_finish=self._offline_server_finish)
+            else:
+                self.offline_server = OfflineServer(name=self.name, description=await self.get_property("motd"), max_players=await self.max_player_count, version=v, protocol=prot, whitelist_path=await self.path, server_wakeup=self.start,
+                                     microslop=str(await self.get_property("online-mode")).strip().lower()=="true", on_finish=self._offline_server_finish)
+            await self.offline_server.start(await self.get_property("server-port"))
 
     def __init__(self, name: str, *, data: ServerType | None = None):
         self.rcon_conn: RconClient | None = None
@@ -45,6 +67,7 @@ class LocalServer:
         else:
             self._data: ServerType = {}
             self._data_updated: float = 0
+        self.offline_server: None | OfflineServer = None
     
     #async def init(self):
         # limits use, always can set it up by hand
@@ -205,6 +228,7 @@ class LocalServer:
         if self.is_screen_running(): self.quit_screen()
         if await self.is_java_running(): await self.kill_java()
         await self.set_status(self.Status.STARTING)
+        if self.offline_server: await self.offline_server.stop()
 
         start = (await self.start_command).format(ram_min_mb=await self.ram_min_mb, ram_max_mb=await self.ram_max_mb)
         command = f"cd {shlex.quote(await self.path)} && {start}"

@@ -51,7 +51,7 @@ async def load_servers():
                 #  del self.servers[s_data["name"]]
             log(INFO, f"SM; Loading Local server {s_data["name"]}")
             new_serv = LocalServer(name=s_data["name"], data=s_data)
-            await do_local_server(new_serv)
+            await new_serv.make_offline_server()
             Globals.servers[s_data["name"]] = new_serv
     for unused_server in unused:
         log(INFO, f"SM; removing unused server {unused_server}")
@@ -77,6 +77,7 @@ async def do_local_server(server: LocalServer):
         if status == Status.CLOSING:
             if time.time() - (await server.status_updated_at) < SERVER_STOP_TIMEOUT: return
             log(WARNING, f"SM; Possible failed server closing for `{server.name}`")
+        if server.offline_server: server.offline_server.transport_ready=True
         await do_local_server_usage()
         if await server.player_count == 0:
             if status != Status.RUNNING:
@@ -159,7 +160,6 @@ async def main():
             log(INFO, "closing api server")
             await asyncio.to_thread(server.shutdown)
             await asyncio.to_thread(thread.join)
-
 
 
 try:
