@@ -328,7 +328,7 @@ class LocalServer:
         return self._node_data
 
     async def get_ip(self):
-        return await self.host or f"{(await self._get_node_data())["address"]}:{await self.port}"
+        return await self.host or (await self._get_node_data())["address"]
 
     @property
     async def display_name(self) -> str:
