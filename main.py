@@ -73,10 +73,8 @@ async def do_local_server(server: LocalServer):
     if time.monotonic() - server._data_updated > 3:
         server._data_updated = 0  # Force database update
     status = await server.status
+    if status == Status.CLOSING: server_health = False
     if server_health:
-        if status == Status.CLOSING:
-            if time.time() - (await server.status_updated_at) < SERVER_STOP_TIMEOUT: return
-            log(WARNING, f"SM; Possible failed server closing for `{server.name}`")
         if server.offline_server: server.offline_server.transport_ready=True
         await do_local_server_usage()
         if await server.player_count == 0:
