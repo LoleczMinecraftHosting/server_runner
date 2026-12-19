@@ -84,7 +84,7 @@ class LocalServer:
         #await self.check_health()
 
 
-    async def is_server_healthy(self, tries: int = 1):
+    async def is_server_healthy(self, tries: int = 1, delay: int = 0):
         if await self.is_server_closed():
             return False
         try:
@@ -93,6 +93,7 @@ class LocalServer:
         except Exception:
             if tries <= 1:
                 return False
+            await asyncio.sleep(delay)
             return await self.is_server_healthy(tries-1)
 
     def is_screen_running(self):

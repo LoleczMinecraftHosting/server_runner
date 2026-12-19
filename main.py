@@ -69,7 +69,9 @@ async def do_local_server(server: LocalServer):
         await server.update_usage(*await server.get_server_usage())
         await server.update_players(*await server.get_players())
         
-    server_health = await server.is_server_healthy(tries=3)  # better be safe than sorry
+    delay = await server.get_property("healthcheck_delay")
+    if delay: server_health = await server.is_server_healthy(tries=3, delay=int(delay))
+    else    : server_health = await server.is_server_healthy(tries=3)
     if time.monotonic() - server._data_updated > 3:
         server._data_updated = 0  # Force database update
     status = await server.status
