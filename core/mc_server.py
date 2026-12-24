@@ -66,6 +66,7 @@ class LocalServer:
 
     def __init__(self, name: str, *, data: ServerType | None = None):
         self.rcon_conn: RconClient | None = None
+        self.user_rcon_conn: RconClient | None = None
         self.name: str = name
         if data:
             self._data = data
@@ -88,7 +89,7 @@ class LocalServer:
         if await self.is_server_closed():
             return False
         try:
-            await self.command("list")
+            await self._internal_command("list")
             return True
         except Exception:
             if tries <= 1:
@@ -127,7 +128,7 @@ class LocalServer:
         if await self.is_server_closed(): return 0, 0, []
 
         try:
-            text = await self.command("list")
+            text = await self._internal_command("list")
         except Exception as exc:
             log(WARNING, f"RCON error for {self.name}: {exc}")
             return 0, 0, []
@@ -150,7 +151,16 @@ class LocalServer:
         return count, max_count, names
 
     async def command(self, command: str):
-        return await (await self._get_rcon()).command(command)
+        if not self.user_rcon_conn:
+            log(DEBUG, f"starting user RCON client for {self.name}")
+            self.user_rcon_conn = RconClient("127.0.0.1", await self.get_property("rcon.port"), await self.get_property("rcon.password"))
+        return await self.user_rcon_conn.command(command)
+
+    async def _internal_command(self, command: str):
+        if not self.rcon_conn:
+            log(DEBUG, f"starting RCON client for {self.name}")
+            self.rcon_conn = RconClient("127.0.0.1", await self.get_property("rcon.port"), await self.get_property("rcon.password"))
+        return await self.rcon_conn.command(command)
 
     async def get_properties(self) -> dict[str, str]:
         properties_path = os.path.join(await self.path, "server.properties")
@@ -259,9 +269,9 @@ class LocalServer:
             return
         await self.set_status(self.Status.CLOSING)
         try:
-            await self.command("kick @a SERVER CLOSING")
+            await self._internal_command("kick @a SERVER CLOSING")
             await asyncio.sleep(1)
-            await self.command(await self.stop_command)
+            await self._internal_command(await self.stop_command)
         except Exception as exc:
             log(WARNING, f"RCON stop failed for {self.name}: {exc}\nStopping via screen.")
             self.send_screen_command("kick @a SERVER CLOSING")
@@ -307,12 +317,6 @@ class LocalServer:
         self._data["ram_usage_mb"] = ram
         self._data["cpu_usage_percent"] = cpu
         await db_set_server_usage(self.name, ram, cpu)
-
-    async def _get_rcon(self):
-        if not self.rcon_conn:
-            log(DEBUG, f"starting RCON client for {self.name}")
-            self.rcon_conn = RconClient("127.0.0.1", await self.get_property("rcon.port"), await self.get_property("rcon.password"))
-        return self.rcon_conn
 
 
     async def _get_data(self, force: bool = False) -> ServerType:
